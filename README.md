@@ -1,118 +1,118 @@
-# Migration de ZeroTier vers Tailscale
+# Migration from ZeroTier to Tailscale
 
-## ✨ Objectif
+## ✨ Objective
 
-Remplacer l'ensemble du réseau ZeroTier par Tailscale, avec routage sécurisé via un subnet router configuré sur le serveur PVE (Proxmox).
+Replace the whole ZeroTier network by Tailscale, with secure routing through a subnet router configured on the PVE (Proxmox) server.
 
 ---
 
 ## 🌐 Infrastructure
 
-### Routeur Tailscale principal :
+### Main Tailscale router:
 
-* **Nom** : `pve`
-* **IP locale** : `192.168.1.201`
-* **Rôle** : Subnet router
-* **Commandes lancées** :
+* **Name**: `pve`
+* **Local IP**: `192.168.10.201`
+* **Role**: Subnet router
+* **Commands run**:
 
 ```bash
 tailscale up --advertise-routes=192.168.1.0/24,192.168.192.0/24
 ```
 
-* **IP Tailscale** : 100.xxx.xxx.xxx
+* **Tailscale IP**: 100.xxx.xxx.xxx
 
-### Sous-réseaux routés :
+### Routed subnets:
 
-* `192.168.1.0/24` : Réseau principal (Docker, Proxmox, VMs)
-* `192.168.192.0/24` : Réseau ZeroTier existant
+* `192.168.1.0/24`: Main network (Docker, Proxmox, VMs)
+* `192.168.192.0/24`: Existing ZeroTier network
 
 ---
 
-## 🛠️ Procédure d'installation Tailscale (Linux)
+## 🛠️ Tailscale installation procedure (Linux)
 
-> ⚠️ **Remarques importantes** :
+> ⚠️ **Important remarks**:
 >
-> * Dans certains cas, `tailscaled` ne démarre pas automatiquement (surtout en LXC non privilégié) : il faut alors le lancer manuellement avec `--tun=userspace-networking`
-> * Il peut être nécessaire de supprimer manuellement le socket `/var/run/tailscale/tailscaled.sock` si un processus précédent a échoué
-> * Un port SSH personnalisé (ex. non standard sur MikroTik) peut bloquer le transfert `scp` si mal configuré
-> * Certains fichiers `.npk` (MikroTik) ne sont pas compatibles selon l'architecture (`arm` vs `arm64`)
+> In some cases, `tailscaled` does not start automatically (especially in an unprivileged LXC): it must then be started manually with `--tun=userspace-networking`
+> It may be necessary to delete the socket `/var/run/tailscale/tailscaled.sock` manually if a previous process failed
+> A custom SSH port (e.g. non-standard on MikroTik) can block the `scp` transfer if badly configured
+> Some `.npk` files (MikroTik) are not compatible depending on the architecture (`arm` vs `arm64`)
 
-Sur chaque machine Debian/Ubuntu/DietPi/Docker-based :
+On each Debian/Ubuntu/DietPi/Docker-based machine:
 
 ```bash
 curl -fsSL https://tailscale.com/install.sh | sh
 ```
 
-### Pour LXC non privilégié :
+### For an unprivileged LXC:
 
 ```bash
 tailscaled --tun=userspace-networking --socks5-server=localhost:1055 &
 tailscale up
 ```
 
-### Pour LXC privilégié ou VM complète :
+### For a privileged LXC or a full VM:
 
 ```bash
 systemctl enable --now tailscaled
 tailscale up
 ```
 
-Une fois connecté, l’authentification se fait via le lien fourni (`https://login.tailscale.com/auth?...`).
+Once connected, the authentication is done through the provided link (`https://login.tailscale.com/auth?...`).
 
 ---
 
-## 🚀 Machines migrées vers Tailscale
+## 🚀 Machines migrated to Tailscale
 
-| Machine            | Type       | IP Tailscale    | Accès SSH | Tailscale Installé  |
+| Machine | Type | Tailscale IP | SSH access | Tailscale installed |
 | ------------------ | ---------- | --------------- | --------- | ------------------- |
-| `macbookpro`       | Mac M1     | 100.xxx.xxx.xxx | Oui       | Oui                 |
-| `pve`              | Proxmox    | 100.xxx.xxx.xxx | Oui       | Oui (subnet router) |
-| `omv`              | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui                 |
-| `pbs`              | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui                 |
-| `jellyfin`         | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui (userspace)     |
-| `plex`             | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui (userspace)     |
-| `docker-ptr`       | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui (userspace)     |
-| `gcm`              | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui (userspace)     |
-| `zmd`              | LXC Debian | 100.xxx.xxx.xxx | Oui       | Oui                 |
-| `samsung-sm-f731b` | Mobile     | 100.xxx.xxx.xxx | -         | Oui (app Android)   |
-| `win11`            | Windows    | 100.xxx.xxx.xxx | Oui       | Oui                 |
+| `macbookpro` | Mac M1 | 100.xxx.xxx.xxx | Yes | Yes |
+| `pve` | Proxmox | 100.xxx.xxx.xxx | Yes | Yes (subnet router) |
+| `omv` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes |
+| `pbs` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes |
+| `jellyfin` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes (userspace) |
+| `plex` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes (userspace) |
+| `docker-ptr` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes (userspace) |
+| `gcm` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes (userspace) |
+| `zmd` | Debian LXC | 100.xxx.xxx.xxx | Yes | Yes |
+| `samsung-sm-f731b` | Mobile | 100.xxx.xxx.xxx | - | Yes (Android app) |
+| `win11` | Windows | 100.xxx.xxx.xxx | Yes | Yes |
 
 ---
 
-## 💔 ZeroTier : machines désactivées
+## 💔 ZeroTier: disabled machines
 
-| Machine      | Action effectuée   |
+| Machine | Action performed |
 | ------------ | ------------------ |
-| `macbookpro` | ZT supprimé        |
-| `pve`        | ZT supprimé        |
-| `omv`        | ZT supprimé        |
-| `pbs`        | ZT supprimé        |
-| `jellyfin`   | ZT supprimé        |
-| `plex`       | ZT supprimé        |
-| `docker-ptr` | ZT supprimé        |
-| `gcm`        | ZT supprimé        |
-| `zmd`        | ZT supprimé        |
-| `zflip5`     | ZT désinstallé app |
-| `win11`      | ZT supprimé        |
+| `macbookpro` | ZT removed |
+| `pve` | ZT removed |
+| `omv` | ZT removed |
+| `pbs` | ZT removed |
+| `jellyfin` | ZT removed |
+| `plex` | ZT removed |
+| `docker-ptr` | ZT removed |
+| `gcm` | ZT removed |
+| `zmd` | ZT removed |
+| `zflip5` | ZT app uninstalled |
+| `win11` | ZT removed |
 
 ---
 
-## 🚫 ZeroTier : machines restantes à nettoyer
+## 🚫 ZeroTier: remaining machines to clean
 
-**Aucune.**
+**None.**
 
-> Le routeur MikroTik `MK` a été volontairement laissé de côté (abandonné).
+> The MikroTik router `MK` was deliberately left aside (abandoned).
 
 ---
 
-## 🧪 Accès terminal via Tailscale
+## 🧪 Terminal access through Tailscale
 
-* Depuis le MacBook :
+* From the MacBook:
 
   ```bash
   ssh root@<ip_tailscale_machine>
   ```
-* Exemple :
+* Example:
 
   ```bash
   ssh root@100.xxx.xxx.xxx  # plex
@@ -120,4 +120,4 @@ Une fois connecté, l’authentification se fait via le lien fourni (`https://lo
 
 ---
 
-**La migration de l'ensemble de l'infrastructure de ZeroTier vers Tailscale a été réalisée avec succès : le réseau est maintenant plus sûr, centralisé, simple à maintenir et accessible depuis n'importe quel appareil autorisé.**
+**The migration of the whole infrastructure from ZeroTier to Tailscale was completed successfully: the network is now safer, centralized, simple to maintain and accessible from any authorized device.**
